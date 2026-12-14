@@ -1,0 +1,48 @@
+name: Vremenska ECMWF T850 - test Pages
+on:
+  workflow_dispatch:
+  # Enable schedule only after first successful manual run and visual approval.
+  # schedule:
+  #   - cron: '37 9,21 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: ecmwf-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: python -m pip install ecmwf-opendata eccodes numpy matplotlib pillow cartopy
+      - name: Build T850 map set
+        run: python scripts/make_maps_t850.py
+      - name: Verify 85 frames
+        run: |
+          python - <<'PYCODE'
+          import json
+          from pathlib import Path
+          site = Path('output/pages_t850_ready')
+          m = json.loads((site/'manifest.json').read_text(encoding='utf-8'))
+          assert m['level_hpa'] == 850 and m['parameter'] == 't'
+          assert len(m['frames']) == 85
+          assert all((site/f['image']).is_file() for f in m['frames'])
+          print('T850 validated:', m['cycle_utc'], '85 frames')
+          PYCODE
+      - name: Upload T850 preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecmwf-t850-preview
+          path: output/pages_t850_ready/
+      - name: Save report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecmwf-t850-run-report
+          path: output/report_t850.json
+          if-no-files-found: ignore
