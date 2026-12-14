@@ -20,11 +20,20 @@ OUT.mkdir(exist_ok=True)
 START = time.monotonic()
 REPORT = {'status': 'started', 'frames': []}
 client = Client(source='ecmwf', model='ifs', resol='0p25')
-LEVELS = [-50,-20,-15,-10,-5,0,5,10,15,20,40]
-COLORS = ['#42266b','#6547a6','#2753b0','#2589d0','#82cde6',
-          '#76caa2','#d8df69','#f5b74d','#ed713c','#b92d3d']
+# Wetterzentrale-inspired vivid temperature scale (not an exact copy).
+# Fixed two-degree bands keep the same colors across all 85 forecast frames.
+from matplotlib.colors import LinearSegmentedColormap
+LEVELS = list(range(-36, 35, 2))
+ANCHORS = [
+    (0.00, '#39004e'), (0.13, '#9400ed'), (0.25, '#0039ff'),
+    (0.37, '#00b8ff'), (0.46, '#00e8e6'), (0.53, '#00e848'),
+    (0.60, '#b8f000'), (0.67, '#ffff00'), (0.76, '#ff9a00'),
+    (0.85, '#e34a00'), (0.93, '#db005b'), (1.00, '#f000d9')
+]
+_gradient = LinearSegmentedColormap.from_list('t850_vivid', ANCHORS, N=512)
+COLORS = [_gradient((i + 0.5) / (len(LEVELS) - 1)) for i in range(len(LEVELS) - 1)]
 CMAP = ListedColormap(COLORS)
-NORM = BoundaryNorm(LEVELS, CMAP.N)
+NORM = BoundaryNorm(LEVELS, CMAP.N, clip=True)
 
 def generate(cycle, stage):
     manifest = {'schema_version':1, 'model':'ECMWF IFS', 'parameter':'t',
