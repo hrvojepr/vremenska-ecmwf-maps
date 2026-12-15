@@ -1,0 +1,25 @@
+name: CAMS Europe Zagreb - TEST2 six pollutants
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install cdsapi xarray numpy netCDF4
+      - name: Download and inspect CAMS Europe
+        env:
+          ADS_API_KEY: ${{ secrets.ADS_API_KEY }}
+        run: python cams_zagreb_test2.py
+      - name: Upload report and data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cams-zagreb-test2
+          path: output/cams-test2/
+          if-no-files-found: warn
