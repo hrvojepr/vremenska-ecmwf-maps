@@ -1,0 +1,26 @@
+name: CAMS Europe Zagreb - test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install 'cdsapi>=0.7.7' xarray netCDF4 numpy
+      - name: Download and inspect CAMS data
+        env:
+          ADS_API_KEY: ${{ secrets.ADS_API_KEY }}
+        run: python cams_zagreb_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cams-zagreb-test
+          path: output/
+          if-no-files-found: warn
