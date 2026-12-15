@@ -1,0 +1,25 @@
+name: CAMS Europe Croatia - TEST3
+on:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install cdsapi xarray numpy netCDF4
+      - name: Fetch and process Croatia
+        env:
+          ADS_API_KEY: ${{ secrets.ADS_API_KEY }}
+        run: python cams_croatia_test3.py
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cams-croatia-test3
+          path: output/cams-test3/
+          if-no-files-found: warn
