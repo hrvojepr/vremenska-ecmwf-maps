@@ -1,67 +1,54 @@
 name: CAMS Europe Croatia - TEST5 JSON
-
 on:
   workflow_dispatch:
-
   schedule:
-    - cron: "30 12 * * *"
-
+    - cron: '30 12 * * *'
 permissions:
   contents: write
-
 concurrency:
   group: cams-europe-test5
   cancel-in-progress: false
-
 jobs:
   cams-test5:
-
     runs-on: ubuntu-latest
-
     timeout-minutes: 120
-
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-
+          python-version: '3.11'
+      - name: Check Python syntax
+        run: python -m py_compile cams_croatia_test5.py
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install cdsapi xarray numpy netCDF4
-
-      - name: Download CAMS Europe data
+          python -m pip install cdsapi xarray numpy netCDF4
+      - name: Download and validate CAMS Europe data
         env:
           ADS_API_KEY: ${{ secrets.ADS_API_KEY }}
-        run: |
-          python cams_croatia_test5.py
-
-      - name: Upload TEST5 artifact
+        run: python cams_croatia_test5.py
+      - name: Upload diagnostic report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cams-croatia-test5
-          path: |
-            cams-air-quality/latest.json
+          name: cams-test5-report
+          path: cams-test5-work/report.json
           if-no-files-found: warn
-
-      - name: Publish latest JSON
+      - name: Upload JSON
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cams-test5-json
+          path: cams-air-quality/latest.json
+      - name: Commit JSON
         if: success()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add cams-air-quality/latest.json
-
-          if git diff --cached --quiet; then
-            echo "No JSON changes"
-          else
-            git commit -m "Update CAMS Europe TEST5 air quality"
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update CAMS Europe TEST5 air quality'
             git push
           fi
